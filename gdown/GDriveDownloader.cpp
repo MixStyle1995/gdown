@@ -37,6 +37,7 @@ namespace GDrive
         int totalFiles;
         ProgressCallback callback;
         ProgressInfo* sharedInfo;  // Pointer to shared progress info
+        std::atomic<bool>* cancelled;  // Pointer to cancelled flag
     };
 
     // CURL callbacks
@@ -104,6 +105,12 @@ namespace GDrive
     {
         ProgressData* data = (ProgressData*)clientp;
 
+
+        // CHECK CANCELLED FLAG - Return 1 to abort CURL
+        if (data->cancelled && data->cancelled->load())
+        {
+            return 1;  // Non-zero = abort transfer
+        }
         if (dltotal > 0)
         {
             std::lock_guard<std::mutex> lock(data->mutex);
@@ -371,6 +378,7 @@ namespace GDrive
                 progressData.totalFiles = total;
                 progressData.callback = progressCallback;
                 progressData.sharedInfo = progressPtr;
+                progressData.cancelled = &cancelled;  // Pass cancelled flag pointer
 
                 curl_easy_reset(curl);
                 curl = CreateOptimizedCurl(options);

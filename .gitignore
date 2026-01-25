@@ -6,6 +6,14 @@
 *.a
 *.dylib
 *.framework
+gdown/Release/
+**/Release/
+**/Debug/
+**/*.obj
+**/*.pdb
+**/*.tlog
+**/*.idb
+**/*.ilk
 
 # OS generated files #
 ######################

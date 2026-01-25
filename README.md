@@ -42,16 +42,6 @@ Thư viện hệ thống Windows:
 
 - Windows
 - Visual Studio 2015 trở lên
-- CMake (khuyến nghị)
-
-### Build
-
-```bash
-mkdir build
-cd build
-cmake .. -DCMAKE_BUILD_TYPE=Release
-cmake --build . --config Release
-```
 
 Sau khi build thành công:
 
