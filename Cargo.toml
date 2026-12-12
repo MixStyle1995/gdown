@@ -1,0 +1,18 @@
+[package]
+name = "gdown"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+regex = "1"
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "http2", "cookies", "gzip", "system-proxy"] }
+tokio = { version = "1", features = ["rt", "time", "net"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = "debuginfo"

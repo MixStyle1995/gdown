@@ -1,187 +1,97 @@
-# gdown-cpp (Google Drive Downloader for C++)
+# gdown (Rust)
 
-🚀 **gdown-cpp** là thư viện C++ dùng để tải file từ **Google Drive**, được port từ dự án Python **gdown**.
+Thư viện tải file từ Google Drive, chuyển từ bản C++ `gdown-cpp` (port của https://github.com/wkentaro/gdown).
+Dùng được từ Rust (crate `gdown`) và từ C++ (`gdown.lib` + `include/GDriveDownloader.h`).
 
-Nguồn Python gốc:
-👉 https://github.com/wkentaro/gdown
-
-Thư viện được build dưới dạng **static library (`gdown.lib`)** để dễ dàng liên kết vào các project C++ (Visual Studio).
-
----
-
-## ✨ Tính năng
-
-- Tải file Google Drive bằng **URL hoặc File ID**
-- Hỗ trợ **file lớn (confirm token)**
-- Theo dõi tiến trình tải (progress)
-- Callback khi hoàn thành
-- Không cần Python runtime
-- Phù hợp cho tool, launcher, game server, bot C++
-
----
-
-## 📦 Phụ thuộc
-
-Bắt buộc:
-
-- **libcurl**
-- **OpenSSL**
-- **zlib**
-
-Thư viện hệ thống Windows:
-
-- ws2_32
-- crypt32
-- advapi32
-
----
-
-## 🛠️ Build
-
-### Yêu cầu
-
-- Windows
-- Visual Studio 2015 trở lên
-
-Sau khi build thành công:
+## Cấu trúc
 
 ```
-gdown.lib
+Cargo.toml
+Cargo.lock
+.gitignore
+build.bat
+.cargo/config.toml
+include/GDriveDownloader.h
+examples/basic.rs
+src/lib.rs
+src/downloader.rs
+src/parse.rs
+src/types.rs
+src/utils.rs
+src/ffi.rs
+src/tests.rs
 ```
 
----
+## Yêu cầu
 
-## 🔗 Liên kết vào project C++
+- Rust 1.85 trở lên
+- Visual Studio 2017 trở lên (MSVC build tools)
+- Windows 10 trở lên để chạy
 
-### Include
+Không còn cần libcurl, OpenSSL, zlib. TLS dùng SChannel của Windows.
+
+## Build
+
+Chạy `build.bat` để build cả x86 và x64, hoặc `build.bat x86` / `build.bat x64`.
+Kết quả nằm ở `dist/x86/gdown.lib`, `dist/x64/gdown.lib` và `dist/include/GDriveDownloader.h`.
+
+Build thủ công:
+
+```
+rustup target add i686-pc-windows-msvc
+cargo build --release --target i686-pc-windows-msvc
+```
+
+Kết quả: `target/i686-pc-windows-msvc/release/gdown.lib`. Bản x64 dùng `x86_64-pc-windows-msvc`.
+CRT được liên kết tĩnh (`/MT`), đặt trong `.cargo/config.toml`.
+
+## Dùng từ C++
+
+Thêm `include/` vào Include Directories và thư mục chứa `gdown.lib` vào Library Directories.
+Header tự khai báo các thư viện cần link. Project C++ để Runtime Library là `/MT`.
 
 ```cpp
 #include "GDriveDownloader.h"
-```
 
-### Link library
-
-```text
-gdown.lib
-libcurl.lib
-libssl.lib
-libcrypto.lib
-zlib.lib
-ws2_32.lib
-crypt32.lib
-advapi32.lib
-```
-
----
-
-## 🚀 Sử dụng cơ bản
-
-### Khởi tạo (bắt buộc)
-
-```cpp
-GDrive::Downloader::Initialize();
-```
-
-### Tải 1 file
-
-```cpp
 GDrive::Downloader downloader;
-
-auto result = downloader.DownloadFile(
-    "https://drive.google.com/file/d/FILE_ID/view"
-);
-
-if (result.success)
-{
-    // Download thành công
-}
-```
-
-Hoặc dùng File ID:
-
-```cpp
-auto result = downloader.DownloadFile("FILE_ID");
-```
-
----
-
-## ⚙️ Tuỳ chọn tải (DownloadOptions)
-
-```cpp
 GDrive::DownloadOptions options;
 options.outputDir = "downloads";
-options.showProgress = true;
 
 auto result = downloader.DownloadFile("FILE_ID", options);
 ```
 
----
+## Dùng từ Rust
 
-## 📊 Progress Callback
+```rust
+use gdown::{DownloadOptions, Downloader};
 
-```cpp
-downloader.SetProgressCallback(
-    [](const GDrive::ProgressInfo& info)
-    {
-        printf(
-            "%s : %d%% (%.2f MB/s)\n",
-            info.filename.c_str(),
-            info.percent,
-            info.speed
-        );
-    }
-);
+let downloader = Downloader::new();
+let result = downloader.download_file("FILE_ID", &DownloadOptions::default());
 ```
 
----
+Các hàm tải là blocking. Không gọi trực tiếp từ bên trong một tokio runtime.
 
-## ✅ Completion Callback
+Thử nhanh:
 
-```cpp
-downloader.SetCompletionCallback(
-    [](bool success,
-       const std::string& filename,
-       size_t filesize,
-       double speed,
-       const std::string& error)
-    {
-        if (!success)
-        {
-            // xử lý lỗi
-        }
-    }
-);
+```
+cargo run --release --example basic -- <url-hoặc-id>
 ```
 
----
+## Ghi chú hành vi
 
-## 🛑 Huỷ download
+- Thư mục `outputDir` phải tồn tại.
+- `Cancel()` có hiệu lực vĩnh viễn với đối tượng đó, tạo `Downloader` mới để tải tiếp.
+- Completion callback chỉ được gọi bởi `DownloadFiles`.
+- Callback có thể được gọi đồng thời từ nhiều luồng.
+- Tên file trả về và progress là UTF-8.
+- Chứng chỉ TLS được kiểm tra. Tắt bằng `verifyTls = false`.
 
-```cpp
-downloader.Cancel();
+## Test
+
+```
+cargo test
 ```
 
----
+## License
 
-## 🧹 Cleanup
-
-```cpp
-GDrive::Downloader::Cleanup();
-```
-
----
-
-## 📄 License
-
-MIT License (kế thừa từ dự án Python **gdown**)
-
-https://github.com/wkentaro/gdown
-
----
-
-## 🙏 Credit
-
-- wkentaro / gdown (Python)
-- libcurl
-- OpenSSL
-- zlib
+MIT

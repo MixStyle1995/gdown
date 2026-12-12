@@ -1,7 +1,0 @@
-<Solution>
-  <Configurations>
-    <Platform Name="x64" />
-    <Platform Name="x86" />
-  </Configurations>
-  <Project Path="gdown/gdown.vcxproj" Id="3f951d0e-f775-4d4a-ad6b-1f30c73e9acb" />
-</Solution>
